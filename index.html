@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Curva Lola">
+<meta name="theme-color" content="#f6f1e9">
+<title>Curva Lola</title>
+<style>
+:root{--bg:#f6f1e9;--card:#fffdf9;--ink:#2a2622;--mute:#7a7066;--line:#e4dccf;--gl:#2f6f6b;--in:#b5532f;--warn:#c9871b;--bad:#b3261e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:17px}
+body{padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+header{padding:18px 18px 6px}
+h1{margin:0;font-family:"New York",Georgia,serif;font-size:30px;font-weight:700;letter-spacing:-.3px}
+.sub{color:var(--mute);font-size:14px;margin-top:2px}
+nav{display:flex;gap:6px;padding:12px 18px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:11px 4px;border:1px solid var(--line);background:var(--card);border-radius:12px;font:inherit;font-size:15px;color:var(--mute)}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:14px 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 5px}
+label:first-child{margin-top:0}
+input,textarea,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.big{font-size:26px;font-weight:600;text-align:center}
+button.primary{width:100%;margin-top:16px;padding:15px;border:0;border-radius:13px;font:inherit;font-weight:600;font-size:17px;color:#fff}
+.b-gl{background:var(--gl)}.b-in{background:var(--in)}.b-ink{background:var(--ink)}
+button.ghost{padding:10px 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;font:inherit;font-size:14px;color:var(--ink)}
+button.danger{color:var(--bad)}
+.hint{font-size:13px;color:var(--mute);margin-top:8px}
+.warnbox{background:#fff4dc;border:1px solid #ecd49a;color:#6b4a07;border-radius:12px;padding:11px 13px;font-size:14px;margin-bottom:12px}
+.day{margin:18px 2px 7px;font-family:"New York",Georgia,serif;font-size:17px;font-weight:700}
+.rec{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:7px}
+.rec .t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;padding-top:2px}
+.rec .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.rec .v.gl{color:var(--gl)}.rec .v.in{color:var(--in)}
+.rec .u{font-size:13px;font-weight:400;color:var(--mute)}
+.rec .n{font-size:14px;color:var(--mute);margin-top:3px;line-height:1.35}
+.rec.rev{border-color:var(--warn);background:#fffaf0}
+.rec.low{border-color:#d9a09b}
+.tag{display:inline-block;font-size:12px;padding:2px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.tag.w{background:#fde9c4;color:#7a5208}.tag.l{background:#f8d9d6;color:var(--bad)}
+.acts{display:flex;flex-direction:column;gap:5px}
+.acts button{border:0;background:none;font-size:13px;color:var(--mute);padding:3px 0;text-align:right}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filters select,.filters input{width:auto;flex:1;min-width:120px;padding:10px;font-size:15px}
+.empty{text-align:center;color:var(--mute);padding:30px 0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:24px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90%}
+.toast.show{opacity:1}
+.hide{display:none}
+dialog{border:0;border-radius:18px;padding:18px;width:calc(100% - 36px);max-width:440px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.login{max-width:420px;margin:12vh auto 0;padding:0 18px;text-align:center}
+.login h2{font-family:"New York",Georgia,serif;font-size:26px;margin:0 0 8px}
+.login p{color:var(--mute);line-height:1.45}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:22px;padding:15px;border:1px solid var(--line);background:#fff;border-radius:13px;font:inherit;font-weight:600;font-size:17px;color:var(--ink)}
+.sync{font-size:12px;color:var(--mute);margin-top:4px}
+.sync.off{color:var(--warn)}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div id="login" class="login hide">
+  <h2>Curva Lola</h2>
+  <p>Entrá con tu cuenta de Google para ver y cargar los registros. Solo vos podés ver estos datos.</p>
+  <button class="gbtn" id="btn-login">Entrar con Google</button>
+  <p id="login-msg" class="hint"></p>
+</div>
+<div id="app" class="hide">
+<header>
+  <h1>Curva Lola</h1>
+  <div class="sub" id="sub"></div>
+  <div class="sync" id="sync"></div>
+</header>
+<nav>
+  <button data-v="gl" class="on">Glucemia</button>
+  <button data-v="in">Insulina</button>
+  <button data-v="tb">Tabla</button>
+  <button data-v="ex">Exportar</button>
+</nav>
+<main>
+
+<section id="v-gl">
+  <div class="card">
+    <label>Fecha</label><input type="date" id="gl-f">
+    <label>Hora</label><input type="time" id="gl-h">
+    <label>Glucemia (mg/dL)</label><input type="number" inputmode="numeric" id="gl-v" class="big" placeholder="000" min="1" max="700">
+    <label>Notas (opcional)</label><textarea id="gl-n" placeholder="Comida u otra observación"></textarea>
+    <button class="primary b-gl" id="gl-save">Guardar glucemia</button>
+  </div>
+  <div class="hint">Fecha y hora vienen con el momento actual. Cambialas si cargás un valor de antes.</div>
+</section>
+
+<section id="v-in" class="hide">
+  <div class="card">
+    <label>Fecha</label><input type="date" id="in-f">
+    <label>Hora</label><input type="time" id="in-h">
+    <label>Insulina NPH (unidades)</label><input type="number" inputmode="decimal" step="0.5" id="in-v" class="big" placeholder="0" min="0.5" max="50">
+    <label>Notas (opcional)</label><textarea id="in-n" placeholder="Observación"></textarea>
+    <button class="primary b-in" id="in-save">Guardar insulina</button>
+  </div>
+</section>
+
+<section id="v-tb" class="hide">
+  <div class="stats" id="stats"></div>
+  <div style="height:14px"></div>
+  <div class="filters">
+    <select id="f-tipo"><option value="all">Todo</option><option value="gl">Solo glucemia</option><option value="in">Solo insulina</option><option value="nt">Solo notas</option><option value="rv">A revisar</option></select>
+    <input type="date" id="f-desde" title="Desde">
+    <input type="date" id="f-hasta" title="Hasta">
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="v-ex" class="hide">
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:6px">Exportar a Excel</div>
+    <div class="hint" style="margin:0 0 4px">Baja un archivo con todos los registros: fecha, hora, glucemia, insulina y notas. Se abre directo en Excel o Numbers.</div>
+    <button class="primary b-ink" id="ex-csv">Exportar a Excel (.csv)</button>
+  </div>
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:6px">Copia de seguridad</div>
+    <div class="hint" style="margin:0 0 4px">Tus datos ya están en la nube. Igual podés bajar una copia, y desde acá también cargás los registros de la hoja Lola la primera vez (archivo curva-lola-datos.json).</div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" id="bk-save">Bajar copia</button>
+      <button class="ghost" id="bk-load">Cargar copia</button>
+    </div>
+    <input type="file" id="bk-file" accept=".json,application/json" class="hide">
+  </div>
+  <div class="card">
+    <div style="font-weight:600;margin-bottom:6px">Sesión</div>
+    <div class="hint" style="margin:0 0 4px" id="who"></div>
+    <button class="ghost" id="btn-logout" style="margin-top:12px">Cerrar sesión</button>
+  </div>
+</section>
+
+</main>
+
+<dialog id="dlg">
+  <div style="font-weight:600;font-size:18px;margin-bottom:4px" id="dlg-t">Editar registro</div>
+  <label>Fecha</label><input type="date" id="e-f">
+  <label>Hora</label><input type="time" id="e-h">
+  <div class="row">
+    <div><label>Glucemia (mg/dL)</label><input type="number" inputmode="numeric" id="e-g"></div>
+    <div><label>Insulina (UI)</label><input type="number" inputmode="decimal" step="0.5" id="e-i"></div>
+  </div>
+  <label>Notas</label><textarea id="e-n"></textarea>
+  <div class="row" style="margin-top:16px">
+    <button class="ghost" id="e-cancel">Cancelar</button>
+    <button class="ghost b-ink" id="e-ok" style="color:#fff;background:var(--ink)">Guardar</button>
+  </div>
+</dialog>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FB = {
+  apiKey: "AIzaSyAZagoI85GFu2GdLwYqfGwCWfUrsXY2tuM",
+  authDomain: "curva-lola.firebaseapp.com",
+  projectId: "curva-lola",
+  storageBucket: "curva-lola.firebasestorage.app",
+  messagingSenderId: "387780756750",
+  appId: "1:387780756750:web:6022a67cbc85c8ba24435f"
+};
+if (/(\.web\.app|\.firebaseapp\.com)$/.test(location.hostname)) FB.authDomain = location.hostname;
+firebase.initializeApp(FB);
+const auth = firebase.auth();
+const db = firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+const $ = id => document.getElementById(id);
+let rows = [];
+let editId = null;
+let col = null, unsub = null;
+
+function toRow(doc){ const d=doc.data(); return {id:doc.id,f:d.f,h:d.h||'',g:d.g??null,i:d.i??null,n:d.n||'',rv:!!d.rv}; }
+function payload(r){ return {f:r.f,h:r.h||'',g:r.g??null,i:r.i??null,n:r.n||'',rv:!!r.rv}; }
+function uid(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function setSync(txt,off){ const s=$('sync'); s.textContent=txt; s.classList.toggle('off',!!off); }
+
+function startSync(user){
+  col = db.collection('usuarios').doc(user.uid).collection('registros');
+  $('who').textContent = user.email || '';
+  unsub = col.onSnapshot({includeMetadataChanges:true}, snap=>{
+    rows = snap.docs.map(toRow).sort(cmp);
+    setSync(snap.metadata.hasPendingWrites ? 'Guardando en la nube…' : (snap.metadata.fromCache ? 'Sin conexión, se sincroniza cuando vuelva' : 'Guardado en la nube'), snap.metadata.fromCache);
+    renderSub(); if(!$('v-tb').classList.contains('hide')) renderTable();
+  }, err=>{ setSync('No se pudo leer: '+err.code,true); toast('Error de lectura: '+err.code); });
+}
+
+async function writeAll(list, replace){
+  // list: filas con id. Lotes de hasta 400 operaciones.
+  let ops = [];
+  if(replace){ const cur = await col.get(); cur.docs.forEach(d=>ops.push({t:'del',ref:d.ref})); }
+  list.forEach(r=>ops.push({t:'set',ref:col.doc(r.id),data:payload(r)}));
+  for(let k=0;k<ops.length;k+=400){
+    const b=db.batch();
+    ops.slice(k,k+400).forEach(o=>o.t==='del'?b.delete(o.ref):b.set(o.ref,o.data));
+    await b.commit();
+  }
+}
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function hoy(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function ahora(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2200); }
+function cmp(a,b){ return (a.f+' '+(a.h||'99:99')).localeCompare(b.f+' '+(b.h||'99:99')); }
+function fmtFecha(f){
+  const [y,m,d]=f.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  const dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return dias[dt.getDay()]+' '+d+' '+meses[m-1]+' '+y;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtUI(n){ return (Math.round(n*2)/2).toString().replace('.',','); }
+
+function resetForms(){
+  ['gl','in'].forEach(k=>{ $(k+'-f').value=hoy(); $(k+'-h').value=ahora(); $(k+'-v').value=''; $(k+'-n').value=''; });
+}
+
+function add(kind){
+  const f=$(kind+'-f').value, h=$(kind+'-h').value, v=parseFloat($(kind+'-v').value), n=$(kind+'-n').value.trim();
+  if(!f||!h){ toast('Falta la fecha o la hora'); return; }
+  if(!(v>0)){ toast(kind==='gl'?'Falta el valor de glucemia':'Faltan las unidades'); return; }
+  if(kind==='gl' && (v<10||v>700) && !confirm('El valor '+v+' mg/dL es muy raro. ¿Lo guardo igual?')) return;
+  if(kind==='in' && v>30 && !confirm(v+' unidades es mucho más que lo habitual. ¿Lo guardo igual?')) return;
+  const r={id:uid(),f,h,g:kind==='gl'?Math.round(v):null,i:kind==='in'?v:null,n,rv:false};
+  col.doc(r.id).set(payload(r)).catch(e=>toast('No se pudo guardar: '+e.code));
+  $(kind+'-v').value=''; $(kind+'-n').value=''; $(kind+'-h').value=ahora();
+  toast(kind==='gl'?'Glucemia guardada':'Insulina guardada');
+}
+
+function renderSub(){
+  const g=rows.filter(r=>r.g!=null).length, i=rows.filter(r=>r.i!=null).length;
+  $('sub').textContent = rows.length+' registros · '+g+' glucemias · '+i+' dosis de insulina';
+}
+
+function filtered(){
+  const t=$('f-tipo').value, d=$('f-desde').value, h=$('f-hasta').value;
+  return rows.filter(r=>{
+    if(d && r.f<d) return false;
+    if(h && r.f>h) return false;
+    if(t==='gl') return r.g!=null;
+    if(t==='in') return r.i!=null;
+    if(t==='nt') return r.g==null && r.i==null;
+    if(t==='rv') return r.rv;
+    return true;
+  });
+}
+
+function renderTable(){
+  const list=filtered();
+  const gs=list.filter(r=>r.g!=null).map(r=>r.g);
+  const is=list.filter(r=>r.i!=null).map(r=>r.i);
+  const avg=gs.length?Math.round(gs.reduce((a,b)=>a+b,0)/gs.length):'–';
+  const rv=rows.filter(r=>r.rv).length;
+  $('stats').innerHTML =
+    '<div class="stat"><b>'+avg+'</b><span>glucemia promedio (mg/dL)</span></div>'+
+    '<div class="stat"><b>'+(gs.length?Math.min(...gs)+' – '+Math.max(...gs):'–')+'</b><span>mínima – máxima</span></div>'+
+    '<div class="stat"><b>'+gs.length+'</b><span>glucemias en el filtro</span></div>'+
+    '<div class="stat"><b>'+is.length+'</b><span>dosis de insulina</span></div>';
+  let html='';
+  if(rv) html+='<div class="warnbox">Hay '+rv+' registro(s) con la hora mal escrita en la hoja original. Filtrá por "A revisar" para corregirlos.</div>';
+  if(!list.length){ $('list').innerHTML=html+'<div class="empty">No hay registros con ese filtro.</div>'; return; }
+  const sorted=[...list].sort((a,b)=>cmp(b,a));
+  let last='';
+  for(const r of sorted){
+    if(r.f!==last){ html+='<div class="day">'+fmtFecha(r.f)+'</div>'; last=r.f; }
+    const low = r.g!=null && r.g<70;
+    let val='';
+    if(r.g!=null) val+='<div class="v gl">'+r.g+' <span class="u">mg/dL</span>'+(low?'<span class="tag l">baja</span>':'')+'</div>';
+    if(r.i!=null) val+='<div class="v in">'+fmtUI(r.i)+' <span class="u">UI insulina</span></div>';
+    if(r.g==null && r.i==null) val+='<div class="v" style="font-size:15px;font-weight:500">Nota</div>';
+    html+='<div class="rec'+(r.rv?' rev':'')+(low?' low':'')+'">'+
+      '<div class="t">'+esc(r.h||'--:--')+(r.rv?'<span class="tag w">revisar</span>':'')+'</div>'+
+      '<div>'+val+(r.n?'<div class="n">'+esc(r.n)+'</div>':'')+'</div>'+
+      '<div class="acts"><button data-e="'+r.id+'">Editar</button><button data-d="'+r.id+'">Borrar</button></div></div>';
+  }
+  $('list').innerHTML=html;
+}
+
+function openEdit(id){
+  const r=rows.find(x=>x.id===id); if(!r) return;
+  editId=id;
+  $('e-f').value=r.f; $('e-h').value=/^\d{2}:\d{2}$/.test(r.h)?r.h:'';
+  $('e-g').value=r.g??''; $('e-i').value=r.i??''; $('e-n').value=r.n||'';
+  $('dlg-t').textContent = r.rv ? 'Corregí la hora (en la hoja decía "'+r.h+'")' : 'Editar registro';
+  $('dlg').showModal();
+}
+function saveEdit(){
+  const r=rows.find(x=>x.id===editId); if(!r) return;
+  const f=$('e-f').value, h=$('e-h').value;
+  if(!f||!h){ toast('Falta la fecha o la hora'); return; }
+  const g=$('e-g').value===''?null:Math.round(parseFloat($('e-g').value));
+  const i=$('e-i').value===''?null:parseFloat($('e-i').value);
+  const nr={id:r.id,f,h,g,i,n:$('e-n').value.trim(),rv:false};
+  col.doc(r.id).set(payload(nr)).catch(e=>toast('No se pudo guardar: '+e.code));
+  $('dlg').close(); toast('Registro actualizado');
+}
+function del(id){
+  const r=rows.find(x=>x.id===id); if(!r) return;
+  if(!confirm('¿Borrar el registro del '+r.f+' a las '+r.h+'?')) return;
+  col.doc(id).delete().catch(e=>toast('No se pudo borrar: '+e.code)); toast('Registro borrado');
+}
+
+function csvCell(v){ v=(v==null?'':String(v)); return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function download(name,text,type){
+  const blob=new Blob([text],{type}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},1500);
+}
+function exportCsv(){
+  const head=['Fecha','Hora','Glucemia (mg/dL)','Insulina NPH (UI)','Notas'];
+  const lines=[head.join(';')];
+  [...rows].sort(cmp).forEach(r=>{
+    const [y,m,d]=r.f.split('-');
+    lines.push([d+'/'+m+'/'+y, r.h, r.g??'', r.i!=null?String(r.i).replace('.',','):'', r.n].map(csvCell).join(';'));
+  });
+  download('curva-lola-'+hoy()+'.csv','\ufeff'+'sep=;\r\n'+lines.join('\r\n'),'text/csv;charset=utf-8');
+  toast('Archivo exportado');
+}
+function backupSave(){
+  download('curva-lola-copia-'+hoy()+'.json',JSON.stringify(rows),'application/json'); toast('Copia guardada');
+}
+function backupLoad(file){
+  const rd=new FileReader();
+  rd.onload=()=>{ try{
+    const a=JSON.parse(rd.result);
+    if(!Array.isArray(a)||!a.every(x=>x&&typeof x.f==='string')) throw 0;
+    const modo = rows.length ? confirm('Ya tenés '+rows.length+' registros.\n\nAceptar = REEMPLAZAR todo por los '+a.length+' de la copia.\nCancelar = no hacer nada.') : true;
+    if(!modo) return;
+    const list=a.map(x=>({id:x.id||uid(),f:x.f,h:x.h||'',g:x.g??null,i:x.i??null,n:x.n||'',rv:!!x.rv}));
+    toast('Cargando '+list.length+' registros…');
+    writeAll(list,true).then(()=>toast('Listo: '+list.length+' registros cargados')).catch(e=>toast('Error al cargar: '+(e.code||e.message)));
+  }catch(e){ toast('Ese archivo no es una copia válida'); } };
+  rd.readAsText(file);
+}
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['gl','in','tb','ex'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==b.dataset.v));
+  if(b.dataset.v==='tb') renderTable();
+  window.scrollTo(0,0);
+});
+$('gl-save').onclick=()=>add('gl');
+$('in-save').onclick=()=>add('in');
+['f-tipo','f-desde','f-hasta'].forEach(id=>$(id).onchange=renderTable);
+$('list').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.dataset.e) openEdit(b.dataset.e); if(b.dataset.d) del(b.dataset.d); };
+$('e-cancel').onclick=()=>$('dlg').close();
+$('e-ok').onclick=saveEdit;
+$('ex-csv').onclick=exportCsv;
+$('bk-save').onclick=backupSave;
+$('bk-load').onclick=()=>$('bk-file').click();
+$('bk-file').onchange=e=>{ if(e.target.files[0]) backupLoad(e.target.files[0]); e.target.value=''; };
+$('btn-login').onclick=async()=>{
+  $('login-msg').textContent='';
+  const prov=new firebase.auth.GoogleAuthProvider();
+  try{ await auth.signInWithPopup(prov); }
+  catch(e){
+    if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code)){ auth.signInWithRedirect(prov); }
+    else if(e.code!=='auth/popup-closed-by-user'){ $('login-msg').textContent='No se pudo entrar: '+e.code; }
+  }
+};
+$('btn-logout').onclick=()=>{ if(confirm('¿Cerrar sesión?')) auth.signOut(); };
+auth.getRedirectResult().catch(e=>{ $('login-msg').textContent='No se pudo entrar: '+e.code; });
+auth.onAuthStateChanged(user=>{
+  if(unsub){ unsub(); unsub=null; }
+  if(user){ $('login').classList.add('hide'); $('app').classList.remove('hide'); resetForms(); startSync(user); }
+  else { rows=[]; $('app').classList.add('hide'); $('login').classList.remove('hide'); }
+});
+</script>
+</body>
+</html>
