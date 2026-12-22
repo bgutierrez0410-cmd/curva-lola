@@ -338,11 +338,20 @@ function backupLoad(file){
   rd.onload=()=>{ try{
     const a=JSON.parse(rd.result);
     if(!Array.isArray(a)||!a.every(x=>x&&typeof x.f==='string')) throw 0;
-    const modo = rows.length ? confirm('Ya tenés '+rows.length+' registros.\n\nAceptar = REEMPLAZAR todo por los '+a.length+' de la copia.\nCancelar = no hacer nada.') : true;
-    if(!modo) return;
     const list=a.map(x=>({id:x.id||uid(),f:x.f,h:x.h||'',g:x.g??null,i:x.i??null,n:x.n||'',rv:!!x.rv}));
-    toast('Cargando '+list.length+' registros…');
-    writeAll(list,true).then(()=>toast('Listo: '+list.length+' registros cargados')).catch(e=>toast('Error al cargar: '+(e.code||e.message)));
+    let replace=false, toWrite=list;
+    if(rows.length){
+      const have=new Set(rows.map(r=>r.id));
+      toWrite=list.filter(r=>!have.has(r.id));
+      if(confirm('Tenés '+rows.length+' registros y la copia trae '+list.length+'.\n\nAceptar = AGREGAR solo los '+toWrite.length+' que no tenés. No se toca nada de lo demás.\nCancelar = ver otras opciones.')){
+        if(!toWrite.length){ toast('No hay registros nuevos para agregar'); return; }
+      } else {
+        if(!confirm('¿REEMPLAZAR todo por los '+list.length+' de la copia? Se pierden los cambios que hiciste en la app.\n\nAceptar = reemplazar. Cancelar = no hacer nada.')) return;
+        replace=true; toWrite=list;
+      }
+    }
+    toast('Cargando '+toWrite.length+' registros…');
+    writeAll(toWrite,replace).then(()=>toast('Listo: '+toWrite.length+' registros '+(replace?'cargados':'agregados'))).catch(e=>toast('Error al cargar: '+(e.code||e.message)));
   }catch(e){ toast('Ese archivo no es una copia válida'); } };
   rd.readAsText(file);
 }
