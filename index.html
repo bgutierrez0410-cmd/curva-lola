@@ -125,8 +125,14 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 <section id="v-ex" class="hide">
   <div class="card">
     <div style="font-weight:600;margin-bottom:6px">Exportar a Excel</div>
-    <div class="hint" style="margin:0 0 4px">Baja un archivo con todos los registros: fecha, hora, glucemia, insulina y notas. Se abre directo en Excel o Numbers.</div>
+    <div class="hint" style="margin:0 0 4px">Baja un archivo con fecha, hora, glucemia, insulina y notas. Se abre directo en Excel o Numbers. Elegí un rango de fechas, o dejalo vacío para bajar todo.</div>
+    <div class="row" style="margin-top:12px">
+      <div><label>Desde</label><input type="date" id="ex-desde"></div>
+      <div><label>Hasta</label><input type="date" id="ex-hasta"></div>
+    </div>
+    <div class="hint" id="ex-cuenta" style="margin-top:10px"></div>
     <button class="primary b-ink" id="ex-csv">Exportar a Excel (.csv)</button>
+    <button class="ghost" id="ex-limpiar" style="margin-top:10px;width:100%">Borrar fechas (exportar todo)</button>
   </div>
   <div class="card">
     <div style="font-weight:600;margin-bottom:6px">Copia de seguridad</div>
@@ -194,7 +200,7 @@ function startSync(user){
   unsub = col.onSnapshot({includeMetadataChanges:true}, snap=>{
     rows = snap.docs.map(toRow).sort(cmp);
     setSync(snap.metadata.hasPendingWrites ? 'Guardando en la nube…' : (snap.metadata.fromCache ? 'Sin conexión, se sincroniza cuando vuelva' : 'Guardado en la nube'), snap.metadata.fromCache);
-    renderSub(); if(!$('v-tb').classList.contains('hide')) renderTable();
+    renderSub(); actualizarCuenta(); if(!$('v-tb').classList.contains('hide')) renderTable();
   }, err=>{ setSync('No se pudo leer: '+err.code,true); toast('Error de lectura: '+err.code); });
 }
 
@@ -320,15 +326,35 @@ function download(name,text,type){
   const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},1500);
 }
+function rangoExport(){
+  const d=$('ex-desde').value, h2=$('ex-hasta').value;
+  return [...rows].filter(r=>(!d||r.f>=d)&&(!h2||r.f<=h2)).sort(cmp);
+}
+function fmtCorta(f){ const [y,m,d]=f.split('-'); return d+'/'+m+'/'+y; }
+function actualizarCuenta(){
+  const d=$('ex-desde').value, h2=$('ex-hasta').value;
+  const n=rangoExport().length;
+  let t;
+  if(d&&h2&&d>h2) t='La fecha "Desde" es posterior a "Hasta". Revisalas.';
+  else if(!d&&!h2) t='Se van a exportar todos los registros: '+n+'.';
+  else t='Se van a exportar '+n+' registros'+(d?' desde el '+fmtCorta(d):'')+(h2?' hasta el '+fmtCorta(h2):'')+'.';
+  $('ex-cuenta').textContent=t;
+}
 function exportCsv(){
+  const d=$('ex-desde').value, h2=$('ex-hasta').value;
+  if(d&&h2&&d>h2){ toast('"Desde" no puede ser posterior a "Hasta"'); return; }
+  const list=rangoExport();
+  if(!list.length){ toast('No hay registros en ese rango'); return; }
   const head=['Fecha','Hora','Glucemia (mg/dL)','Insulina NPH (UI)','Notas'];
   const lines=[head.join(';')];
-  [...rows].sort(cmp).forEach(r=>{
-    const [y,m,d]=r.f.split('-');
-    lines.push([d+'/'+m+'/'+y, r.h, r.g??'', r.i!=null?String(r.i).replace('.',','):'', r.n].map(csvCell).join(';'));
+  list.forEach(r=>{
+    const [y,m,dd]=r.f.split('-');
+    lines.push([dd+'/'+m+'/'+y, r.h, r.g??'', r.i!=null?String(r.i).replace('.',','):'', r.n].map(csvCell).join(';'));
   });
-  download('curva-lola-'+hoy()+'.csv','\ufeff'+'sep=;\r\n'+lines.join('\r\n'),'text/csv;charset=utf-8');
-  toast('Archivo exportado');
+  let nombre='curva-lola';
+  if(d||h2) nombre+='-'+(d||'inicio')+'-a-'+(h2||'hoy'); else nombre+='-'+hoy();
+  download(nombre+'.csv','\ufeff'+'sep=;\r\n'+lines.join('\r\n'),'text/csv;charset=utf-8');
+  toast('Exportados '+list.length+' registros');
 }
 function backupSave(){
   download('curva-lola-copia-'+hoy()+'.json',JSON.stringify(rows),'application/json'); toast('Copia guardada');
@@ -360,6 +386,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['gl','in','tb','ex'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==b.dataset.v));
   if(b.dataset.v==='tb') renderTable();
+  if(b.dataset.v==='ex') actualizarCuenta();
   window.scrollTo(0,0);
 });
 $('gl-save').onclick=()=>add('gl');
@@ -369,6 +396,8 @@ $('list').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.d
 $('e-cancel').onclick=()=>$('dlg').close();
 $('e-ok').onclick=saveEdit;
 $('ex-csv').onclick=exportCsv;
+['ex-desde','ex-hasta'].forEach(id=>$(id).onchange=actualizarCuenta);
+$('ex-limpiar').onclick=()=>{ $('ex-desde').value=''; $('ex-hasta').value=''; actualizarCuenta(); };
 $('bk-save').onclick=backupSave;
 $('bk-load').onclick=()=>$('bk-file').click();
 $('bk-file').onchange=e=>{ if(e.target.files[0]) backupLoad(e.target.files[0]); e.target.value=''; };
