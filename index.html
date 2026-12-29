@@ -64,6 +64,21 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:22px;padding:15px;border:1px solid var(--line);background:#fff;border-radius:13px;font:inherit;font-weight:600;font-size:17px;color:var(--ink)}
 .sync{font-size:12px;color:var(--mute);margin-top:4px}
 .sync.off{color:var(--warn)}
+
+/* --- ajustes responsive (iPhone/Safari): los inputs de fecha y hora no se salen ni se pisan --- */
+input,textarea,select{max-width:100%;min-width:0;-webkit-appearance:none;appearance:none}
+input[type=date],input[type=time]{display:block;width:100%;min-height:50px;line-height:1.2;text-align:left;-webkit-min-logical-width:0}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+.row{display:flex;gap:10px}
+.row>*{flex:1 1 0;min-width:0}
+.row>div{min-width:0}
+.card{overflow:hidden}
+.card,main,section{max-width:100%}
+.filters select,.filters input{min-width:0;flex:1 1 140px}
+.filters input[type=date]{min-height:44px}
+dialog input,dialog textarea{max-width:100%}
+@media (max-width:340px){.row.stack{flex-direction:column}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -126,7 +141,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   <div class="card">
     <div style="font-weight:600;margin-bottom:6px">Exportar a Excel</div>
     <div class="hint" style="margin:0 0 4px">Baja un archivo con fecha, hora, glucemia, insulina y notas. Se abre directo en Excel o Numbers. Elegí un rango de fechas, o dejalo vacío para bajar todo.</div>
-    <div class="row" style="margin-top:12px">
+    <div class="row stack" style="margin-top:12px">
       <div><label>Desde</label><input type="date" id="ex-desde"></div>
       <div><label>Hasta</label><input type="date" id="ex-hasta"></div>
     </div>
