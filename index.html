@@ -83,6 +83,7 @@ dialog input,dialog textarea{max-width:100%}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 </head>
 <body>
 <div id="login" class="login hide">
@@ -140,13 +141,14 @@ dialog input,dialog textarea{max-width:100%}
 <section id="v-ex" class="hide">
   <div class="card">
     <div style="font-weight:600;margin-bottom:6px">Exportar a Excel</div>
-    <div class="hint" style="margin:0 0 4px">Baja un archivo con fecha, hora, glucemia, insulina y notas. Se abre directo en Excel o Numbers. Elegí un rango de fechas, o dejalo vacío para bajar todo.</div>
+    <div class="hint" style="margin:0 0 4px">Baja una planilla con fecha, hora, glucemia, insulina y notas, con las columnas ya ordenadas. Se abre directo en Excel, Numbers o Google Sheets. Elegí un rango de fechas, o dejalo vacío para bajar todo.</div>
     <div class="row stack" style="margin-top:12px">
       <div><label>Desde</label><input type="date" id="ex-desde"></div>
       <div><label>Hasta</label><input type="date" id="ex-hasta"></div>
     </div>
     <div class="hint" id="ex-cuenta" style="margin-top:10px"></div>
-    <button class="primary b-ink" id="ex-csv">Exportar a Excel (.csv)</button>
+    <button class="primary b-ink" id="ex-xlsx">Exportar a Excel (.xlsx)</button>
+    <button class="ghost" id="ex-csv" style="margin-top:10px;width:100%">Exportar como CSV (texto simple)</button>
     <button class="ghost" id="ex-limpiar" style="margin-top:10px;width:100%">Borrar fechas (exportar todo)</button>
   </div>
   <div class="card">
@@ -371,6 +373,48 @@ function exportCsv(){
   download(nombre+'.csv','\ufeff'+'sep=;\r\n'+lines.join('\r\n'),'text/csv;charset=utf-8');
   toast('Exportados '+list.length+' registros');
 }
+async function exportXlsx(){
+  const d=$('ex-desde').value, h2=$('ex-hasta').value;
+  if(d&&h2&&d>h2){ toast('"Desde" no puede ser posterior a "Hasta"'); return; }
+  const list=rangoExport();
+  if(!list.length){ toast('No hay registros en ese rango'); return; }
+  if(typeof ExcelJS==='undefined'){ toast('No se pudo cargar el generador de Excel. Bajo el CSV.'); exportCsv(); return; }
+  try{
+    const wb=new ExcelJS.Workbook(); wb.creator='Curva Lola'; wb.created=new Date();
+    const ws=wb.addWorksheet('Curva Lola',{views:[{state:'frozen',ySplit:1}]});
+    const centro={horizontal:'center',vertical:'middle'};
+    ws.columns=[
+      {header:'Fecha',key:'f',width:13,style:{numFmt:'dd/mm/yyyy',alignment:centro}},
+      {header:'Hora',key:'h',width:9,style:{numFmt:'hh:mm',alignment:centro}},
+      {header:'Glucemia (mg/dL)',key:'g',width:19,style:{numFmt:'0',alignment:centro}},
+      {header:'Insulina NPH (UI)',key:'i',width:19,style:{numFmt:'General',alignment:centro}},
+      {header:'Notas',key:'n',width:58,style:{alignment:{horizontal:'left',vertical:'middle',wrapText:true}}}
+    ];
+    list.forEach(r=>{
+      const [y,m,dd]=r.f.split('-').map(Number);
+      let hora=r.h||'';
+      if(/^\d{1,2}:\d{2}$/.test(hora)){ const [hh,mm]=hora.split(':').map(Number); hora=(hh*60+mm)/1440; }
+      ws.addRow({f:new Date(Date.UTC(y,m-1,dd)),h:hora,g:r.g,i:r.i,n:r.n||''});
+    });
+    const borde={style:'thin',color:{argb:'FFD9D2C5'}};
+    ws.eachRow((row,n)=>{
+      row.eachCell({includeEmpty:true},cell=>{ cell.border={top:borde,left:borde,bottom:borde,right:borde}; });
+      if(n===1){
+        row.height=26;
+        row.eachCell(cell=>{ cell.font={bold:true,color:{argb:'FFFFFFFF'},size:12}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2A2622'}}; cell.alignment={horizontal:'center',vertical:'middle',wrapText:true}; });
+      } else {
+        const g=row.getCell(3).value;
+        if(typeof g==='number' && g<70) row.getCell(3).font={bold:true,color:{argb:'FFB3261E'}};
+      }
+    });
+    ws.autoFilter={from:'A1',to:'E'+(list.length+1)};
+    const buf=await wb.xlsx.writeBuffer();
+    let nombre='curva-lola';
+    if(d||h2) nombre+='-'+(d||'inicio')+'-a-'+(h2||'hoy'); else nombre+='-'+hoy();
+    download(nombre+'.xlsx',buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('Exportados '+list.length+' registros');
+  }catch(e){ toast('No se pudo armar el Excel. Bajo el CSV.'); exportCsv(); }
+}
 function backupSave(){
   download('curva-lola-copia-'+hoy()+'.json',JSON.stringify(rows),'application/json'); toast('Copia guardada');
 }
@@ -411,6 +455,7 @@ $('list').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(b.d
 $('e-cancel').onclick=()=>$('dlg').close();
 $('e-ok').onclick=saveEdit;
 $('ex-csv').onclick=exportCsv;
+$('ex-xlsx').onclick=exportXlsx;
 ['ex-desde','ex-hasta'].forEach(id=>$(id).onchange=actualizarCuenta);
 $('ex-limpiar').onclick=()=>{ $('ex-desde').value=''; $('ex-hasta').value=''; actualizarCuenta(); };
 $('bk-save').onclick=backupSave;
